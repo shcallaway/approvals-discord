@@ -1,0 +1,7 @@
+{
+	"framework": null,
+	"installCommand": "bun install --frozen-lockfile",
+	"buildCommand": "bun run build",
+	"outputDirectory": "public",
+	"functions": { "api/*.ts": { "maxDuration": 30 } }
+}
