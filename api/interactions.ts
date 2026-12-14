@@ -103,10 +103,11 @@ export async function POST(request: Request): Promise<Response> {
 	} catch {
 		return invalid();
 	}
-	const app = env("DISCORD_APPLICATION_ID", snowflake);
-	if (!object(value) || value.application_id !== app)
-		return json({ error: "invalid_interaction" }, 400);
+	if (!object(value)) return json({ error: "invalid_interaction" }, 400);
 	if (value.type === 1) return json({ type: 1 });
+	const app = env("DISCORD_APPLICATION_ID", snowflake);
+	if (value.application_id !== app)
+		return json({ error: "invalid_interaction" }, 400);
 	if (value.type !== 3)
 		return acknowledge("This interaction is not supported.");
 	const user = object(value.member) ? value.member.user : value.user;
