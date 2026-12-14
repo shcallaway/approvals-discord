@@ -1,23 +1,23 @@
 {
-  "name": "approvals-discord",
-  "private": true,
-  "type": "module",
-  "engines": {
-    "node": "24.x"
-  },
-  "packageManager": "bun@1.4.5",
-  "scripts": {
-    "typecheck": "tsc --noEmit",
-    "lint": "biome check .",
-    "build": "bun build api/*.ts --target=node --packages=external --outdir=dist"
-  },
-  "dependencies": {
-    "@vercel/functions": "4.0.1",
-    "approvals-protocol": "https://github.com/shcallaway/approvals-protocol/releases/download/v0.2.0/approvals-protocol-0.2.0.tgz"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "@types/node": "24.19.5",
-    "typescript": "5.9.3"
-  }
+	"name": "approvals-discord",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": "24.x"
+	},
+	"packageManager": "bun@1.4.5",
+	"scripts": {
+		"typecheck": "tsc --noEmit",
+		"lint": "biome check .",
+		"build": "bun build api/*.ts --target=node --packages=external --outdir=dist"
+	},
+	"dependencies": {
+		"@vercel/functions": "4.0.1",
+		"approvals-protocol": "https://github.com/shcallaway/approvals-protocol/releases/download/v0.2.0/approvals-protocol-0.2.0.tgz"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.11",
+		"@types/node": "24.19.5",
+		"typescript": "5.9.3"
+	}
 }
