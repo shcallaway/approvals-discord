@@ -1,6 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { ApprovalNotification } from "approvals-protocol";
-import { acknowledge, cardKey, seen, withCardLock } from "../lib/delivery";
 import { reconcile } from "../lib/discord";
 import { batchStates, identifier, requestStates } from "../lib/gateway";
 import {
@@ -68,15 +67,8 @@ export async function POST(request: Request): Promise<Response> {
 			return json({ error: "invalid_notification" }, 400);
 		if (event.subscription_id !== env("APPROVALS_SUBSCRIPTION_ID"))
 			return json({ error: "invalid_subscription" }, 403);
-		if (await seen(event.subscription_id, event.event_id))
-			return json({ ok: true });
-		const ref = { kind: event.kind, id: event.id };
-		const result = await withCardLock(cardKey(ref), async () => {
-			if (await seen(event.subscription_id, event.event_id)) return;
-			await reconcile(ref);
-			await acknowledge(event.subscription_id, event.event_id);
-		});
-		return result ? json({ ok: true }) : json({ error: "retry_delivery" }, 503);
+		await reconcile({ kind: event.kind, id: event.id });
+		return json({ ok: true });
 	} catch {
 		return json({ error: "retry_delivery" }, 503);
 	}

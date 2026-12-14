@@ -1,4 +1,3 @@
-import { cardKey, withCardLock } from "../lib/delivery";
 import { reconcile } from "../lib/discord";
 import { listPending } from "../lib/gateway";
 
@@ -7,7 +6,7 @@ async function main() {
 	let failed = 0;
 	for (const ref of refs) {
 		try {
-			if (!(await withCardLock(cardKey(ref), () => reconcile(ref)))) failed++;
+			await reconcile(ref);
 		} catch {
 			failed++;
 		}

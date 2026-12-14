@@ -1,4 +1,4 @@
-import { cardKey, type Delivery, loadCard, saveCard } from "./delivery";
+import { buttonId, cardKey, type Delivery } from "./delivery";
 import {
 	needsPasskey,
 	type Ref,
@@ -79,7 +79,8 @@ function detail(r: Resource): string {
 }
 
 export function canDecide(r: Resource): boolean {
-	if (statusOf(r) !== "pending" || needsPasskey(r)) return false;
+	if (statusOf(r) !== "pending" || needsPasskey(r) || !buttonId.test(r.id))
+		return false;
 	if (r.kind === "request") return true;
 	return r.items.length <= 10 && detail(r).length <= 3200;
 }
@@ -90,6 +91,7 @@ function render(resource: Resource | null, key: string) {
 			embeds: [
 				{
 					title: "Approval unavailable",
+					footer: { text: marker(key) },
 					description: "This request is no longer available.",
 				},
 			],
@@ -101,6 +103,7 @@ function render(resource: Resource | null, key: string) {
 	const title = text(r.kind === "batch" ? r.title : r.operation, 240);
 	const body = detail(r);
 	const requiresPage = status === "pending" && !canDecide(r);
+	const ref = `${r.kind === "batch" ? "b" : "r"}:${r.id}`;
 	const buttons = requiresPage
 		? [{ type: 2, style: 5, label: "Open page", url: pageLink(r) }]
 		: status === "pending"
@@ -109,9 +112,9 @@ function render(resource: Resource | null, key: string) {
 						type: 2,
 						style: 3,
 						label: r.kind === "batch" ? "Approve all" : "Approve",
-						custom_id: `ad:a:${key}`,
+						custom_id: `ad:a:${ref}`,
 					},
-					{ type: 2, style: 4, label: "Deny", custom_id: `ad:d:${key}` },
+					{ type: 2, style: 4, label: "Deny", custom_id: `ad:d:${ref}` },
 				]
 			: [];
 	const expires = Math.floor(Date.parse(r.expires_at) / 1000);
@@ -126,13 +129,14 @@ function render(resource: Resource | null, key: string) {
 		requiresPage
 			? needsPasskey(r)
 				? "This request requires a passkey."
-				: "Open the page to review the full batch."
+				: "Open the page to review this request."
 			: "",
 	].filter(Boolean);
 	return {
 		embeds: [
 			{
 				title,
+				footer: { text: marker(key) },
 				...(notes.length ? { description: notes.join("\n\n") } : {}),
 				fields: [
 					{
@@ -162,42 +166,96 @@ async function messageId(response: Response): Promise<string> {
 	return data.id;
 }
 
-export async function updateCard(
-	key: string,
-	ref: Ref,
-	resource: Resource | null,
-	existing: Delivery | null,
-): Promise<void> {
-	const data = render(resource, key);
-	if (existing) {
-		const response = await bot(
-			`/channels/${existing.channel}/messages/${existing.message}`,
-			"PATCH",
-			data,
-		);
-		if (response.ok) return;
-		if (response.status !== 404) throw new Error("Discord edit failed");
-	}
-	if (!resource || statusOf(resource) !== "pending") return;
-	const channel = await messageId(
+const marker = (key: string) => `Approval reference: ${key}`;
+
+export function matchesCard(value: unknown, key: string): boolean {
+	return (
+		object(value) &&
+		object(value.author) &&
+		value.author.id === env("DISCORD_APPLICATION_ID", snowflake) &&
+		Array.isArray(value.embeds) &&
+		value.embeds.some(
+			(embed: unknown) =>
+				object(embed) &&
+				object(embed.footer) &&
+				embed.footer.text === marker(key),
+		)
+	);
+}
+
+async function ownerChannel(): Promise<string> {
+	return messageId(
 		await bot("/users/@me/channels", "POST", {
 			recipient_id: env("DISCORD_OWNER_USER_ID", snowflake),
 		}),
 	);
-	const message = await messageId(
-		await bot(`/channels/${channel}/messages`, "POST", {
-			...data,
-			nonce: key.slice(0, 25),
-			enforce_nonce: true,
-		}),
+}
+
+async function findCard(
+	channel: string,
+	key: string,
+): Promise<Delivery | null> {
+	let before = "";
+	for (let page = 0; page < 3; page++) {
+		const response = await bot(
+			`/channels/${channel}/messages?limit=100${before ? `&before=${before}` : ""}`,
+			"GET",
+		);
+		if (!response.ok) throw new Error("Discord message history unavailable");
+		const messages: unknown = await response.json();
+		if (
+			!Array.isArray(messages) ||
+			!messages.every(
+				(m: unknown) =>
+					object(m) && typeof m.id === "string" && snowflake.test(m.id),
+			)
+		)
+			throw new Error("Invalid Discord message history");
+		const found = messages.find((m) => matchesCard(m, key));
+		if (found) return { channel, message: found.id };
+		if (messages.length < 100) break;
+		before = messages[99].id;
+	}
+	return null;
+}
+
+export async function updateCard(
+	key: string,
+	resource: Resource | null,
+	existing: Delivery,
+): Promise<void> {
+	const response = await bot(
+		`/channels/${existing.channel}/messages/${existing.message}`,
+		"PATCH",
+		render(resource, key),
 	);
-	await saveCard(key, { ...ref, channel, message });
+	if (!response.ok && response.status !== 404)
+		throw new Error("Discord edit failed");
 }
 
 export async function reconcile(ref: Ref): Promise<void> {
 	const key = cardKey(ref);
+	const channel = await ownerChannel();
+	let delivery = await findCard(channel, key);
 	const resource = await readApproval(ref);
-	await updateCard(key, ref, resource, await loadCard(key));
+	if (delivery) {
+		await updateCard(key, resource, delivery);
+	} else if (resource && statusOf(resource) === "pending") {
+		const message = await messageId(
+			await bot(`/channels/${channel}/messages`, "POST", {
+				...render(resource, key),
+				nonce: key.slice(0, 25),
+				enforce_nonce: true,
+			}),
+		);
+		delivery = { channel, message };
+	}
+	// Repair a pending render that crossed a concurrent web or Discord decision.
+	if (delivery && resource && statusOf(resource) === "pending") {
+		const latest = await readApproval(ref);
+		if (!latest || statusOf(latest) !== "pending")
+			await updateCard(key, latest, delivery);
+	}
 }
 
 export async function privateResult(
