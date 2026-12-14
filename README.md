@@ -24,7 +24,7 @@ Deploy the Dockerfile to Railway or use the Vercel functions with Node.js 24 and
 
 Register the production `/api/notify` callback using a separate management credential. Provision its returned signing secret and the separately issued approver key directly into the production environment on a trusted host. Neither key can manage the subscription. Deploy again after environment changes. After the subscription is active, run `bun scripts/reconcile.ts` once from a trusted runtime with the application's environment injected to backfill pending cards.
 
-Run `bun scripts/discord-setup.ts` with the matching Discord token, public key, application ID, `DISCORD_GUILD_ID`, and `DISCORD_CLIENT_ORIGIN` injected into the process environment. It verifies that the bot is in the expected server, checks that the public interactions route rejects unsigned requests, sets the endpoint through Discord's API, and reads it back. In the Railway image, the same commands are `bun reconcile.js` and `bun discord-setup.js`. Do not export secrets to a file to run the tools.
+Run `bun scripts/discord-setup.ts` with the matching Discord token, public key, application ID, `DISCORD_GUILD_ID`, and `DISCORD_CLIENT_ORIGIN` injected into the process environment. It verifies that the bot is in the expected server, checks that the public interactions route rejects unsigned requests, sets the endpoint through Discord's API, and reads it back. In the Railway image, the same commands are `bun scripts/reconcile.js` and `bun scripts/discord-setup.js`. Do not export secrets to a file to run the tools.
 
 ## Verify
 
