@@ -5,8 +5,8 @@
 		"moduleResolution": "Bundler",
 		"strict": true,
 		"noUncheckedIndexedAccess": true,
-		"types": ["node"],
+		"types": ["node", "bun"],
 		"skipLibCheck": true
 	},
-	"include": ["api", "lib", "scripts"]
+	"include": ["api", "lib", "scripts", "server.ts"]
 }

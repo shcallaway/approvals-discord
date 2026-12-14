@@ -1,0 +1,10 @@
+{
+	"build": {
+		"builder": "DOCKERFILE"
+	},
+	"deploy": {
+		"healthcheckPath": "/health",
+		"healthcheckTimeout": 30,
+		"numReplicas": 1
+	}
+}
