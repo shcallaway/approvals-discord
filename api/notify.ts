@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { ApprovalNotification } from "approvals-protocol";
+import type { ApprovalNotification } from "@shcallaway/approvals-protocol";
 import { reconcile } from "../lib/discord";
 import { batchStates, identifier, requestStates } from "../lib/gateway";
 import {
