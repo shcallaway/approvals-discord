@@ -4,7 +4,7 @@ import type {
 	ApprovalRequest,
 	BatchDecision,
 	RequestDecision,
-} from "approvals-protocol";
+} from "@shcallaway/approvals-protocol";
 import { env, object, origin, remote } from "./http";
 
 export type Kind = "request" | "batch";

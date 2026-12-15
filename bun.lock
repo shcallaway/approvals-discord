@@ -5,8 +5,8 @@
     "": {
       "name": "approvals-discord",
       "dependencies": {
+        "@shcallaway/approvals-protocol": "https://github.com/shcallaway/approvals-protocol/releases/download/v0.3.0/shcallaway-approvals-protocol-0.3.0.tgz",
         "@vercel/functions": "4.0.1",
-        "approvals-protocol": "https://github.com/shcallaway/approvals-protocol/releases/download/v0.2.0/approvals-protocol-0.2.0.tgz",
       },
       "devDependencies": {
         "@biomejs/biome": "2.6.11",
@@ -39,6 +39,8 @@
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.11", "", { "os": "win32", "cpu": "x64" }, "sha512-437Nx3EftvyX0c6HwOPmtehmgjLR5sROsNEilp7sb+6rUmYPTjItsC6AG+Cuhp/xbgi0deMQ9+lyo1CKvxwHJQ=="],
 
+    "@shcallaway/approvals-protocol": ["@shcallaway/approvals-protocol@https://github.com/shcallaway/approvals-protocol/releases/download/v0.3.0/shcallaway-approvals-protocol-0.3.0.tgz", {}, "sha512-A+TfNi+8SHJtS3S/nwtN2kFVF5idyl4E0Pvqc/AaMvNSOl69qOFWEtsFE64fyZZiaYNcwsdKTRCYiyWlGFb5tg=="],
+
     "@types/bun": ["@types/bun@1.3.14", "", { "dependencies": { "bun-types": "1.3.14" } }, "sha512-h1hFqFVcvAvD9j9K7ZW7vd82aSA+rTdznZa+5bwvCwqSB1jmmfLcbIWhOLx1/+boy/xmjgCs/OMUL8hRJSmnPw=="],
 
     "@types/node": ["@types/node@24.19.5", "", { "dependencies": { "undici-types": ">=7.24.0 <7.24.7" } }, "sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ=="],
@@ -50,8 +52,6 @@
     "@vercel/functions": ["@vercel/functions@4.0.1", "", { "dependencies": { "@vercel/oidc": "6.0.1" }, "peerDependencies": { "@aws-sdk/credential-provider-web-identity": "*", "ws": ">=8" }, "optionalPeers": ["@aws-sdk/credential-provider-web-identity", "ws"] }, "sha512-NVX4pUEH8l+UxfnKuGpTPTLdhukEC3MD7GZaikzh24M4U5fVOb7+3fbYAz1YwfqPkS4Zw2ohiTeYdXSSDISG2g=="],
 
     "@vercel/oidc": ["@vercel/oidc@6.0.1", "", { "dependencies": { "@vercel/cli-config": "0.5.1", "@vercel/cli-exec": "2.0.0" } }, "sha512-bpbK4/FEWrSi7FSBm0xHmthuh8ViVvstzdN2qTVC7gWHP4B+OgSeYPZ1aW9CdP2Iq2ybCIeYvmVbia6l0Lv3QA=="],
-
-    "approvals-protocol": ["approvals-protocol@https://github.com/shcallaway/approvals-protocol/releases/download/v0.2.0/approvals-protocol-0.2.0.tgz", {}, "sha512-Vxd3hMCHaePBzKsn04MpHu0e/IRjhstEJLg5u26lEDkscfxThW3WJgdSX3fIXmwT1K74T4I7H0sO7lSYMOIFog=="],
 
     "bun-types": ["bun-types@1.3.14", "", { "dependencies": { "@types/node": "*" } }, "sha512-4N0ig0fEomHt5R0KCFWjovxow98rIoRwKolrYdCcknNwMekCXRnWEUvgu5soYV8QXtVsrUD8B95MBOZGPvr6KQ=="],
 

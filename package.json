@@ -13,7 +13,7 @@
 	},
 	"dependencies": {
 		"@vercel/functions": "4.0.1",
-		"approvals-protocol": "https://github.com/shcallaway/approvals-protocol/releases/download/v0.2.0/approvals-protocol-0.2.0.tgz"
+		"@shcallaway/approvals-protocol": "https://github.com/shcallaway/approvals-protocol/releases/download/v0.3.0/shcallaway-approvals-protocol-0.3.0.tgz"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.11",
