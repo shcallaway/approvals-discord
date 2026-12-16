@@ -28,9 +28,9 @@ PORT=8080 bun server.ts
 
 Run these against the local server:
 
-| Command | Response |
-| --- | --- |
-| `curl -i http://localhost:8080/health` | `200 OK`, `{"ok":true}` |
+| Command                                    | Response                                                   |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| `curl -i http://localhost:8080/health`     | `200 OK`, `{"ok":true}`                                    |
 | `curl -i http://localhost:8080/api/notify` | `405 Method Not Allowed`, `{"error":"method_not_allowed"}` |
 
 ## How it works
@@ -45,11 +45,11 @@ The bot reads the current request from an [Approvals Protocol server](https://gi
 
 ## Configuration
 
-| Variable | Purpose |
-| --- | --- |
+| Variable                                                                                     | Purpose                                              |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_OWNER_USER_ID`, `DISCORD_BOT_TOKEN` | Discord app credentials and the owner who can decide |
-| `APPROVALS_API_ORIGIN`, `APPROVALS_WEB_ORIGIN` | API and web client origins |
-| `APPROVALS_APPROVER_KEY`, `APPROVALS_SUBSCRIPTION_ID`, `APPROVALS_WEBHOOK_SECRET` | Approver access and signed notification delivery |
+| `APPROVALS_API_ORIGIN`, `APPROVALS_WEB_ORIGIN`                                               | API and web client origins                           |
+| `APPROVALS_APPROVER_KEY`, `APPROVALS_SUBSCRIPTION_ID`, `APPROVALS_WEBHOOK_SECRET`            | Approver access and signed notification delivery     |
 
 See the [deployment guide](docs/deploy.md) for Railway or Vercel, subscription setup and backfill.
 
