@@ -10,7 +10,7 @@
         "zod": "4.6.7",
       },
       "devDependencies": {
-        "@shcallaway/lint": "https://github.com/shcallaway/lint/releases/download/v0.3.2/shcallaway-lint-0.3.2.tgz",
+        "@shcallaway/lint": "https://github.com/shcallaway/lint/releases/download/v0.3.5/shcallaway-lint-0.3.5.tgz",
         "@types/bun": "1.3.14",
         "@types/node": "24.19.5",
         "typescript": "7.1.2",
@@ -194,7 +194,7 @@
 
     "@shcallaway/approvals-protocol": ["@shcallaway/approvals-protocol@https://github.com/shcallaway/approvals-protocol/releases/download/v0.3.0/shcallaway-approvals-protocol-0.3.0.tgz", {}, "sha512-A+TfNi+8SHJtS3S/nwtN2kFVF5idyl4E0Pvqc/AaMvNSOl69qOFWEtsFE64fyZZiaYNcwsdKTRCYiyWlGFb5tg=="],
 
-    "@shcallaway/lint": ["@shcallaway/lint@https://github.com/shcallaway/lint/releases/download/v0.3.2/shcallaway-lint-0.3.2.tgz", { "dependencies": { "knip": "6.57.0", "oxfmt": "0.84.0", "oxlint": "1.99.0", "oxlint-tsgolint": "7.1.2000", "typescript": "7.1.2" }, "bin": { "shcallaway-lint": "./bin/shcallaway-lint.mjs" } }, "sha512-SjXpxLLqvFyk7wY3xq3a3d9Kl5k3471Hxn7yQQlAeELj3wbMWFkuBsLeGnkoMrAnn6+Jqs98UwKO80PpET6c/A=="],
+    "@shcallaway/lint": ["@shcallaway/lint@https://github.com/shcallaway/lint/releases/download/v0.3.5/shcallaway-lint-0.3.5.tgz", { "dependencies": { "knip": "6.57.0", "oxfmt": "0.84.0", "oxlint": "1.99.0", "oxlint-tsgolint": "7.1.2000", "typescript": "7.1.2" }, "bin": { "shcallaway-lint": "./bin/shcallaway-lint.mjs" } }, "sha512-QFHkCdwA1pXDLNQmeoQ9UzAFiwCmtKInfZbSWmFZqP0VDRues4s1Z5KnmgJOw8tB78gaIMryZsdKKjQK31UmNA=="],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 
