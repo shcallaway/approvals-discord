@@ -56,40 +56,82 @@ async function resolveTap(
     : "The gateway did not confirm a decision. Check the card before trying again.";
 }
 
+const invalid = () => json({ error: "invalid_signature" }, 401);
+
+type Tap = { ref: Ref; action: string; delivery: Delivery; token: string };
+
+async function verifiedInteraction(request: Request): Promise<unknown> {
+  const timestamp = request.headers.get("x-signature-timestamp");
+  const signature = request.headers.get("x-signature-ed25519");
+  if (
+    !freshTimestamp(timestamp) ||
+    signature === null ||
+    !/^[a-fA-F0-9]{128}$/.test(signature)
+  )
+    throw new Error("Invalid signature");
+  const raw = await readBytes(request);
+  const publicKey = createPublicKey({
+    key: Buffer.from(
+      `302a300506032b6570032100${env("DISCORD_PUBLIC_KEY", /^[a-fA-F0-9]{64}$/)}`,
+      "hex",
+    ),
+    format: "der",
+    type: "spki",
+  });
+  if (
+    !verify(
+      null,
+      Buffer.concat([Buffer.from(timestamp, "ascii"), raw]),
+      publicKey,
+      Buffer.from(signature, "hex"),
+    )
+  )
+    throw new Error("Invalid signature");
+  return decode(raw);
+}
+
+function parseTap(value: Record<string, unknown>, app: string): Tap | null {
+  const channel = object(value.channel) ? value.channel.id : value.channel_id;
+  const message = object(value.message) ? value.message.id : undefined;
+  const component =
+    object(value.data) &&
+    value.data.component_type === 2 &&
+    typeof value.data.custom_id === "string"
+      ? /^ad:([ad]):([br]):([A-Za-z0-9_-]{1,93})$/.exec(value.data.custom_id)
+      : null;
+  const action = component?.[1];
+  const id = component?.[3];
+  const token = value.token;
+  const author = object(value.message) ? value.message.author : undefined;
+  if (
+    Boolean(value.guild_id) ||
+    !object(author) ||
+    author.id !== app ||
+    action === undefined ||
+    id === undefined ||
+    typeof channel !== "string" ||
+    !snowflake.test(channel) ||
+    typeof message !== "string" ||
+    !snowflake.test(message) ||
+    typeof token !== "string" ||
+    !/^[A-Za-z0-9_.-]{1,512}$/.test(token)
+  )
+    return null;
+  return {
+    ref: { kind: component?.[2] === "b" ? "batch" : "request", id },
+    action,
+    delivery: { channel, message },
+    token,
+  };
+}
+
 export async function interact(
   request: Request,
   waitUntil: (promise: Promise<unknown>) => void,
 ): Promise<Response> {
-  const timestamp = request.headers.get("x-signature-timestamp");
-  const signature = request.headers.get("x-signature-ed25519");
-  const invalid = () => json({ error: "invalid_signature" }, 401);
-  if (
-    !freshTimestamp(timestamp) ||
-    !signature ||
-    !/^[a-fA-F0-9]{128}$/.test(signature)
-  )
-    return invalid();
   let value: unknown;
   try {
-    const raw = await readBytes(request);
-    const publicKey = createPublicKey({
-      key: Buffer.from(
-        `302a300506032b6570032100${env("DISCORD_PUBLIC_KEY", /^[a-fA-F0-9]{64}$/)}`,
-        "hex",
-      ),
-      format: "der",
-      type: "spki",
-    });
-    if (
-      !verify(
-        null,
-        Buffer.concat([Buffer.from(timestamp, "ascii"), raw]),
-        publicKey,
-        Buffer.from(signature, "hex"),
-      )
-    )
-      return invalid();
-    value = decode(raw);
+    value = await verifiedInteraction(request);
   } catch {
     return invalid();
   }
@@ -103,43 +145,16 @@ export async function interact(
   const user = object(value.member) ? value.member.user : value.user;
   if (!object(user) || user.id !== env("DISCORD_OWNER_USER_ID", snowflake))
     return acknowledge("Only the configured approver can use these buttons.");
-  const channel = object(value.channel) ? value.channel.id : value.channel_id;
-  const message = object(value.message) ? value.message.id : undefined;
-  const component =
-    object(value.data) &&
-    value.data.component_type === 2 &&
-    typeof value.data.custom_id === "string"
-      ? /^ad:([ad]):([br]):([A-Za-z0-9_-]{1,93})$/.exec(value.data.custom_id)
-      : null;
-  const token = value.token;
-  const author = object(value.message) ? value.message.author : undefined;
-  if (
-    value.guild_id ||
-    !object(author) ||
-    author.id !== app ||
-    !component?.[1] ||
-    !component[3] ||
-    typeof channel !== "string" ||
-    !snowflake.test(channel) ||
-    typeof message !== "string" ||
-    !snowflake.test(message) ||
-    typeof token !== "string" ||
-    !/^[A-Za-z0-9_.-]{1,512}$/.test(token)
-  )
-    return acknowledge("This approval button is not active here.");
-  const ref: Ref = {
-    kind: component[2] === "b" ? "batch" : "request",
-    id: component[3],
-  };
-  if (!matchesCard(value.message, cardKey(ref)))
+  const tap = parseTap(value, app);
+  if (tap === null || !matchesCard(value.message, cardKey(tap.ref)))
     return acknowledge("This approval button is not active here.");
   waitUntil(
-    resolveTap(ref, component[1], { channel, message })
+    resolveTap(tap.ref, tap.action, tap.delivery)
       .catch(
         () =>
           "Could not confirm the latest approval status. Check the approvals page before retrying.",
       )
-      .then((content) => privateResult(app, token, content))
+      .then((content) => privateResult(app, tap.token, content))
       .catch(() => undefined),
   );
   return json({ type: 5, data: { flags: 64 } });

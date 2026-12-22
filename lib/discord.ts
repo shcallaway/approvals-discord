@@ -73,7 +73,12 @@ function detail(r: Resource): string {
     .slice(0, 10)
     .map((item, i) => {
       const args = argumentText(item.args_preview);
-      return `${i + 1}. ${text(item.operation, 120)}${item.note ? ` · ${text(item.note, 100)}` : ""}${item.status === "pending" ? "" : ` · ${label(item.status)}`}${args ? `\n   ${args}` : ""}`;
+      const note =
+        item.note === undefined || item.note === null || item.note === ""
+          ? ""
+          : ` · ${text(item.note, 100)}`;
+      const state = item.status === "pending" ? "" : ` · ${label(item.status)}`;
+      return `${i + 1}. ${text(item.operation, 120)}${note}${state}${args === "" ? "" : `\n   ${args}`}`;
     })
     .join("\n");
 }
@@ -83,6 +88,28 @@ export function canDecide(r: Resource): boolean {
     return false;
   if (r.kind === "request") return true;
   return r.items.length <= 10 && detail(r).length <= 3200;
+}
+
+function buttonsFor(r: Resource, status: string, requiresPage: boolean) {
+  if (requiresPage)
+    return [{ type: 2, style: 5, label: "Open page", url: pageLink(r) }];
+  if (status !== "pending") return [];
+  const ref = `${r.kind === "batch" ? "b" : "r"}:${r.id}`;
+  return [
+    {
+      type: 2,
+      style: 3,
+      label: r.kind === "batch" ? "Approve all" : "Approve",
+      custom_id: `ad:a:${ref}`,
+    },
+    { type: 2, style: 4, label: "Deny", custom_id: `ad:d:${ref}` },
+  ];
+}
+
+function pageNote(r: Resource): string {
+  return needsPasskey(r)
+    ? "This request requires a passkey."
+    : "Open the page to review this request.";
 }
 
 function render(resource: Resource | null, key: string) {
@@ -103,20 +130,7 @@ function render(resource: Resource | null, key: string) {
   const title = text(r.kind === "batch" ? r.title : r.operation, 240);
   const body = detail(r);
   const requiresPage = status === "pending" && !canDecide(r);
-  const ref = `${r.kind === "batch" ? "b" : "r"}:${r.id}`;
-  const buttons = requiresPage
-    ? [{ type: 2, style: 5, label: "Open page", url: pageLink(r) }]
-    : status === "pending"
-      ? [
-          {
-            type: 2,
-            style: 3,
-            label: r.kind === "batch" ? "Approve all" : "Approve",
-            custom_id: `ad:a:${ref}`,
-          },
-          { type: 2, style: 4, label: "Deny", custom_id: `ad:d:${ref}` },
-        ]
-      : [];
+  const buttons = buttonsFor(r, status, requiresPage);
   const expires = Math.floor(Date.parse(r.expires_at) / 1000);
   const notes = [
     r.kind === "batch"
@@ -126,18 +140,14 @@ function render(resource: Resource | null, key: string) {
     r.kind === "batch" && r.items.length > 10
       ? `Showing 10 of ${r.item_count} operations.`
       : "",
-    requiresPage
-      ? needsPasskey(r)
-        ? "This request requires a passkey."
-        : "Open the page to review this request."
-      : "",
-  ].filter(Boolean);
+    requiresPage ? pageNote(r) : "",
+  ].filter((note) => note !== "");
   return {
     embeds: [
       {
         title,
         footer: { text: marker(key) },
-        ...(notes.length ? { description: notes.join("\n\n") } : {}),
+        ...(notes.length > 0 ? { description: notes.join("\n\n") } : {}),
         fields: [
           {
             name: "Requested by",
@@ -147,13 +157,13 @@ function render(resource: Resource | null, key: string) {
           { name: "Expires", value: `<t:${expires}:f>`, inline: true },
           {
             name: "Status",
-            value: `${label(status)}${r.decision_method ? ` · ${text(r.decision_method, 40)}` : ""}`,
+            value: `${label(status)}${r.decision_method === undefined || r.decision_method === null || r.decision_method === "" ? "" : ` · ${text(r.decision_method, 40)}`}`,
             inline: true,
           },
         ],
       },
     ],
-    components: buttons.length ? [{ type: 1, components: buttons }] : [],
+    components: buttons.length > 0 ? [{ type: 1, components: buttons }] : [],
     allowed_mentions: noMentions,
   };
 }
@@ -191,6 +201,17 @@ async function ownerChannel(): Promise<string> {
   );
 }
 
+function messageList(data: unknown): { id: string; raw: unknown }[] {
+  if (!Array.isArray(data))
+    throw new TypeError("Invalid Discord message history");
+  const items: unknown[] = data;
+  return items.map((raw) => {
+    if (!object(raw) || typeof raw.id !== "string" || !snowflake.test(raw.id))
+      throw new Error("Invalid Discord message history");
+    return { id: raw.id, raw };
+  });
+}
+
 async function findCard(
   channel: string,
   key: string,
@@ -198,23 +219,16 @@ async function findCard(
   let before = "";
   for (let page = 0; page < 3; page++) {
     const response = await bot(
-      `/channels/${channel}/messages?limit=100${before ? `&before=${before}` : ""}`,
+      `/channels/${channel}/messages?limit=100${before === "" ? "" : `&before=${before}`}`,
       "GET",
     );
     if (!response.ok) throw new Error("Discord message history unavailable");
-    const messages: unknown = await response.json();
-    if (
-      !Array.isArray(messages) ||
-      !messages.every(
-        (m: unknown) =>
-          object(m) && typeof m.id === "string" && snowflake.test(m.id),
-      )
-    )
-      throw new Error("Invalid Discord message history");
-    const found = messages.find((m) => matchesCard(m, key));
+    const messages = messageList(await response.json());
+    const found = messages.find((m) => matchesCard(m.raw, key));
     if (found) return { channel, message: found.id };
-    if (messages.length < 100) break;
-    before = messages[99].id;
+    const oldest = messages[99];
+    if (oldest === undefined) break;
+    before = oldest.id;
   }
   return null;
 }

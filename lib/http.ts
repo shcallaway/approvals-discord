@@ -1,6 +1,10 @@
 export function env(name: string, pattern?: RegExp): string {
   const value = process.env[name];
-  if (!value || (pattern && !pattern.test(value)))
+  if (
+    value === undefined ||
+    value === "" ||
+    (pattern !== undefined && !pattern.test(value))
+  )
     throw new Error(`Missing or invalid ${name}`);
   return value;
 }
@@ -29,19 +33,21 @@ export async function readBytes(request: Request): Promise<Buffer> {
   let size = 0;
   const parts: Uint8Array[] = [];
   for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return Buffer.concat(parts, size);
-    size += value.length;
+    const result = await reader.read();
+    if (result.done) return Buffer.concat(parts, size);
+    const chunk: unknown = result.value;
+    if (!(chunk instanceof Uint8Array)) throw new TypeError("Invalid body");
+    size += chunk.length;
     if (size > limit) {
-      void reader.cancel();
+      reader.cancel().catch(() => undefined);
       throw new Error("Invalid body");
     }
-    parts.push(value);
+    parts.push(chunk);
   }
 }
 
 export function object(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 export function decode(body: Buffer): unknown {

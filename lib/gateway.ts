@@ -1,19 +1,16 @@
 import type {
-  ApprovalBatch,
-  ApprovalList,
-  ApprovalRequest,
   BatchDecision,
   RequestDecision,
 } from "@shcallaway/approvals-protocol";
+import { z } from "zod";
 
-import { env, object, origin, remote } from "./http";
+import { env, origin, remote } from "./http";
 
 export type Kind = "request" | "batch";
 export type Ref = { kind: Kind; id: string };
-export type Resource = ApprovalRequest | ApprovalBatch;
 export type Decision = RequestDecision["decision"];
 
-export const requestStates = [
+export const requestStatus = z.enum([
   "shadow",
   "pending",
   "approved",
@@ -23,8 +20,8 @@ export const requestStates = [
   "denied",
   "expired",
   "skipped",
-];
-export const batchStates = [
+]);
+export const batchStatus = z.enum([
   "pending",
   "running",
   "done",
@@ -32,7 +29,7 @@ export const batchStates = [
   "failed",
   "denied",
   "expired",
-];
+]);
 
 export const identifier = (s: unknown): s is string =>
   typeof s === "string" &&
@@ -40,6 +37,56 @@ export const identifier = (s: unknown): s is string =>
   s.length <= 512 &&
   s !== "." &&
   s !== "..";
+
+const expiresAt = z.string().refine((v) => Number.isFinite(Date.parse(v)));
+const common = {
+  id: z.string(),
+  requested_by: z.string(),
+  url: z.string(),
+  expires_at: expiresAt,
+  passkey_required: z.boolean(),
+  decision_method: z.string().nullish(),
+};
+const requestSchema = z.object({
+  ...common,
+  kind: z.literal("request"),
+  status: requestStatus,
+  batch_id: z.null(),
+  operation: z.string(),
+  args_preview: z.unknown(),
+});
+const batchItemSchema = z.object({
+  operation: z.string(),
+  note: z.string().nullish(),
+  status: z.string(),
+  gated: z.boolean(),
+  request_id: z.string().nullish(),
+  strength: z.enum(["any", "strong"]),
+  args_preview: z.unknown(),
+});
+const batchSchema = z
+  .object({
+    ...common,
+    kind: z.literal("batch"),
+    status: batchStatus,
+    title: z.string(),
+    item_count: z.number(),
+    items: z.array(batchItemSchema),
+  })
+  .refine((batch) => batch.items.length === batch.item_count);
+const resourceSchema = z.union([requestSchema, batchSchema]);
+const listSchema = z.object({
+  requests: z.array(
+    z.object({
+      kind: z.literal("request"),
+      id: z.string(),
+      batch_id: z.string().nullish(),
+    }),
+  ),
+  batches: z.array(z.object({ kind: z.literal("batch"), id: z.string() })),
+});
+
+export type Resource = z.infer<typeof resourceSchema>;
 
 export function statusOf(resource: Resource): string {
   return resource.status === "pending" &&
@@ -79,51 +126,20 @@ export async function readApproval(ref: Ref): Promise<Resource | null> {
   const response = await gateway(resourcePath(ref));
   if (response.status === 404 || response.status === 410) return null;
   if (!response.ok) throw new Error("Gateway detail unavailable");
-  const value: unknown = await response.json();
-  if (
-    !object(value) ||
-    value.id !== ref.id ||
-    value.kind !== ref.kind ||
-    typeof value.requested_by !== "string" ||
-    typeof value.url !== "string" ||
-    typeof value.expires_at !== "string" ||
-    !Number.isFinite(Date.parse(value.expires_at)) ||
-    typeof value.passkey_required !== "boolean" ||
-    typeof value.status !== "string"
-  )
+  const parsed = resourceSchema.safeParse(await response.json());
+  if (!parsed.success) throw new Error("Invalid gateway resource");
+  const resource = parsed.data;
+  if (resource.id !== ref.id || resource.kind !== ref.kind)
     throw new Error("Invalid gateway resource");
-  if (ref.kind === "batch") {
-    if (
-      !batchStates.includes(value.status) ||
-      typeof value.title !== "string" ||
-      !Array.isArray(value.items) ||
-      value.items.length !== value.item_count ||
-      !value.items.every(
-        (i) =>
-          object(i) &&
-          typeof i.operation === "string" &&
-          typeof i.status === "string" &&
-          typeof i.gated === "boolean" &&
-          (i.strength === "any" || i.strength === "strong"),
-      )
-    )
-      throw new Error("Invalid gateway batch");
-  } else if (
-    !requestStates.includes(value.status) ||
-    value.batch_id !== null ||
-    typeof value.operation !== "string"
-  ) {
-    throw new Error("Invalid standalone request");
-  }
-  return value as unknown as Resource;
+  return resource;
 }
 
 export async function listPending(): Promise<Ref[]> {
   const response = await gateway("/requests?status=pending&limit=100");
   if (!response.ok) throw new Error("Gateway list unavailable");
-  const list: ApprovalList = await response.json();
-  if (!Array.isArray(list.requests) || !Array.isArray(list.batches))
-    throw new TypeError("Invalid gateway list");
+  const parsed = listSchema.safeParse(await response.json());
+  if (!parsed.success) throw new TypeError("Invalid gateway list");
+  const list = parsed.data;
   return [
     ...list.requests.filter((r) => r.batch_id === null),
     ...list.batches,

@@ -24,8 +24,8 @@ async function main() {
       app.id !== appId ||
       app.verify_key !== publicKey ||
       app.bot_public !== false ||
-      app.custom_install_url ||
-      app.install_params
+      Boolean(app.custom_install_url) ||
+      Boolean(app.install_params)
     )
       throw new SetupError(
         "Discord app identity or installation settings do not match",

@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { ApprovalNotification } from "@shcallaway/approvals-protocol";
 
 import { reconcile } from "../lib/discord";
-import { batchStates, identifier, requestStates } from "../lib/gateway";
+import { batchStatus, identifier, requestStatus } from "../lib/gateway";
 import {
   decode,
   env,
@@ -25,10 +25,10 @@ function notification(value: unknown): value is ApprovalNotification {
   )
     return false;
   if (value.event === "pending") return value.status === "pending";
-  const states = value.kind === "batch" ? batchStates : requestStates;
+  const states = value.kind === "batch" ? batchStatus : requestStatus;
   return (
     value.event === "changed" &&
-    states.includes(value.status) &&
+    states.safeParse(value.status).success &&
     !["pending", "shadow", "skipped"].includes(value.status)
   );
 }
@@ -38,7 +38,7 @@ export async function POST(request: Request): Promise<Response> {
   const signature = request.headers.get("x-approvals-signature");
   if (
     !freshTimestamp(timestamp) ||
-    !signature ||
+    signature === null ||
     !/^v1=[a-f0-9]{64}$/.test(signature)
   )
     return json({ error: "invalid_signature" }, 401);
