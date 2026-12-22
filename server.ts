@@ -16,7 +16,9 @@ Bun.serve({
     try {
       return pathname === "/api/notify"
         ? await notify(request)
-        : await interact(request, (task) => void task.catch(() => undefined));
+        : await interact(request, (task) => {
+            task.catch(() => undefined);
+          });
     } catch {
       return json({ error: "service_unavailable" }, 503);
     }

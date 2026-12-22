@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { env, origin, remote } from "./http";
 
-export type Kind = "request" | "batch";
+type Kind = "request" | "batch";
 export type Ref = { kind: Kind; id: string };
 export type Decision = RequestDecision["decision"];
 
