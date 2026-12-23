@@ -35,7 +35,7 @@ Run these against the local server:
 
 ## How it works
 
-The bot reads the current request from an [Approvals Protocol server](https://github.com/shcallaway/approvals-protocol/tree/v0.2.0) after a signed notification and sends the configured approver a DM. The bot checks that decisions come from that approver on the original card. The approvals server owns policy and execution, and the first decision it commits wins.
+The bot reads the current request from an [Approvals Protocol server](https://github.com/shcallaway/approvals-protocol/tree/v0.3.1) after a signed notification and sends the configured approver a DM. The bot checks that decisions come from that approver on the original card. The approvals server owns policy and execution, and the first decision it commits wins.
 
 ## Limitations
 
